@@ -184,6 +184,7 @@ function prepareLintRunner(linterType, lintrcFullpath) {
       pluginPackages.push(pluginPackage);
     }
   }
+  logger.info(`${linterType} configuration extends: [ ${revisedLintConfig.extends.join(', ')} ]`);
   logger.debug(`Prepared the revised config: ${JSON.stringify(revisedLintConfig, null, 2)}`);
 
   // write the revised lintrc file
@@ -222,7 +223,11 @@ function lint(linterType, projectPath) {
   logger.info(`Initializing the ${linterType} rules for linting (if needed)`);
   logger.info('---------------------------------------------------');
   logger.debug(`Checking if ${lintrcFullpath} exists...`);
-  if (!fs.existsSync(lintrcFullpath)) {
+  if (fs.existsSync(lintrcFullpath)) {
+    logger.info(`Using ${linterType} lint configuration: ${lintrcFullpath}`);
+  } else {
+    // a wrong mount or working directory silently changes which rules apply, so make the fallback visible
+    logger.warn(`No ${lintrcFilename} found in ${projectPath}; using the built-in default ${linterType} configuration`);
     lintrcFullpath = path.join(LINT_RUNNER_PATH, lintrcFilename);
     const configContent = JSON.stringify(defaultLintConfig[linterType], null, 2);
     logger.debug(`Linter Type: ${linterType}, Config Path: ${lintrcFullpath}, Config Content: ${configContent}`);

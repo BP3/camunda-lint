@@ -254,6 +254,64 @@ describe('Integration Tests', function () {
   );
 
   // *****************************************************************
+  // lint without .bpmnlintrc / .dmnlintrc: the default fallback must be visible
+  // *****************************************************************
+  performContainerTest(
+    'lint without lintrc files',
+    { timeout: 30000, hasOutput: true, captureStderr: true },
+    'lint',
+    [`--mount type=bind,src=${__dirname}/models,dst=/project,readonly`, `-e BPMN_REPORT_FILEPATH=/tmp/bpmn-lint-report`, `-e DMN_REPORT_FILEPATH=/tmp/dmn-lint-report`],
+    (resultContext) => {
+      it('should run without errors', function () {
+        expect(resultContext.error).to.be.null;
+      });
+
+      it('should warn that the built-in default configurations are used', function () {
+        expect(resultContext.stderr).to.contain('No .bpmnlintrc found in /project; using the built-in default BPMN configuration');
+        expect(resultContext.stderr).to.contain('No .dmnlintrc found in /project; using the built-in default DMN configuration');
+        expect(resultContext.stdout).to.not.contain('Using BPMN lint configuration:');
+        expect(resultContext.stdout).to.not.contain('Using DMN lint configuration:');
+      });
+
+      it('should log the configurations that are extended', function () {
+        expect(resultContext.stdout).to.contain('BPMN configuration extends: [ bpmnlint:recommended, plugin:@BP3/bpmnlint-plugin-bpmn-rules/recommended ]');
+        expect(resultContext.stdout).to.contain('DMN configuration extends: [ dmnlint:recommended ]');
+      });
+    }
+  );
+
+  // *****************************************************************
+  // bpmnlint with a .bpmnlintrc in the project
+  // *****************************************************************
+  performContainerTest(
+    'bpmnlint with a lintrc file',
+    { timeout: 30000, hasOutput: true, captureStderr: true },
+    'bpmnlint',
+    [
+      `--network none`,
+      `--mount type=bind,src=${__dirname}/plugins/bundled,dst=/project`,
+      `--mount type=bind,src=${__dirname}/models,dst=/project/models,readonly`,
+      `-e BPMN_REPORT_FILEPATH=/tmp/bpmn-lint-report`,
+    ],
+    (resultContext) => {
+      it('should run without errors', function () {
+        expect(resultContext.error).to.be.null;
+      });
+
+      it('should log which configuration file is used, without a warning', function () {
+        expect(resultContext.stdout).to.contain('Using BPMN lint configuration: /project/.bpmnlintrc');
+        expect(resultContext.stderr).to.not.contain('No .bpmnlintrc found');
+      });
+
+      it('should log the configurations that are extended', function () {
+        expect(resultContext.stdout).to.contain(
+          'BPMN configuration extends: [ bpmnlint:recommended, plugin:camunda-compat/camunda-cloud-8-8, plugin:@BP3/bpmnlint-plugin-bpmn-rules/recommended, plugin:bp3-dynamic-rules/all ]'
+        );
+      });
+    }
+  );
+
+  // *****************************************************************
   // bpmnlint without network access + plugins bundled in the image
   // (no npm install should run, so this must not wait on the registry)
   // *****************************************************************

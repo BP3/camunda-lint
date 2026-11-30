@@ -11,7 +11,7 @@
  =================================================================================*/
 
 const { expect } = require('chai');
-const { execSync } = require('child_process');
+const { execSync, spawnSync } = require('child_process');
 const process = require('process');
 
 // helper function to determine if a variable is null or an empty string
@@ -56,6 +56,7 @@ function runContainer(command, argumentList) {
  * @param {boolean} [testOptions.hasError=false] - If true, performs the "error not empty" check
  * @param {boolean} [testOptions.expectFailure=false] - If true, the container is expected to exit with a non-zero code.
  *                                                      stdout, stderr and the exit code are then kept for the assertions.
+ * @param {boolean} [testOptions.captureStderr=false] - If true, stderr is also kept when the container succeeds (e.g. to assert on warnings).
  * @param {string} containerCommand - The command to run inside the container
  * @param {Array} containerArguments - The arguments to pass to the docker run command
  * @param {Function} [customTestsCallback] - A callback to define specific 'it' blocks.
@@ -66,6 +67,7 @@ function performContainerTest(testName, testOptions = {}, containerCommand, cont
   const hasOutput = testOptions['hasOutput'] != null ? testOptions['hasOutput'] : true;
   const hasError = testOptions['hasError'] != null || false;
   const expectFailure = testOptions['expectFailure'] === true;
+  const captureStderr = testOptions['captureStderr'] === true;
 
   describe(testName || `Command: ${containerCommand}`, function () {
     // Set the timeout to allow the docker command to take longer when needed
@@ -81,8 +83,22 @@ function performContainerTest(testName, testOptions = {}, containerCommand, cont
 
     // 3. The universal 'before' hook
     before(function () {
+      const commandLine = `docker run -i --rm ${containerArguments != null && containerArguments.length > 0 ? containerArguments.join(` `) : ``} ${TEST_IMAGE} ${containerCommand}`;
+      if (captureStderr) {
+        // execSync drops stderr when the command succeeds, so use spawnSync to keep both streams
+        const child = spawnSync('sh', ['-c', commandLine], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+        result.stdout = child.stdout;
+        result.stderr = child.stderr;
+        result.status = child.status;
+        if (child.status !== 0) {
+          result.error = child.error || new Error(`Exit code ${child.status}`);
+          if (!expectFailure) {
+            throw new Error(`Docker execution failed: ${result.error.message}\n${child.stderr}`);
+          }
+        }
+        return;
+      }
       try {
-        const commandLine = `docker run -i --rm ${containerArguments != null && containerArguments.length > 0 ? containerArguments.join(` `) : ``} ${TEST_IMAGE} ${containerCommand}`;
         // Execute and capture stdout
         result.stdout = execSync(commandLine, {
           encoding: 'utf8',
