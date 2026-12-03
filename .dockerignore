@@ -10,11 +10,3 @@ node_modules/
 outputfiles/
 reportfiles/
 tmp/
-*mnlint-runner/rules/
-*mnlint-runner/bp*rules/rules/*
-*mnlint-runner/node_modules/
-*mnlint-runner/.*mnlintrc*
-*mnlint-runner/.trash/
-*mnlint-runner/custom*rules/
-*mnlint-runner/*.*mn
-*mnlint-runner/*.md
