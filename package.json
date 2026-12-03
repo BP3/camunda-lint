@@ -3,10 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "bp3-dynamic-rules",
-    "lint-runner",
-    "*mnlint-runner",
-    "*mnlint-runner/bp3-dynamic-rules"
+    "bp3-dynamic-rules"
   ],
   "scripts": {
     "test": "mocha ./test/**/*.spec.js",
@@ -18,7 +15,7 @@
     "sbom": "npx @cyclonedx/cyclonedx-npm -o camunda-lint-sbom.json"
   },
   "engines": {
-    "node": ">=22.15.0"
+    "node": ">=24.11.0"
   },
   "dependencies": {
     "@BP3/bpmnlint-plugin-bpmn-rules": "^0.5.0",
@@ -46,23 +43,5 @@
     "globals": "^17.0.0",
     "mocha": "^12.0.0",
     "prettier": "^3.6.2"
-  },
-  "overrides": {
-    "bpmn-moddle": "$bpmn-moddle",
-    "bpmnlint": "$bpmnlint",
-    "bpmnlint-utils": "$bpmnlint-utils",
-    "dmn-moddle": "$dmn-moddle",
-    "dmnlint": "$dmnlint",
-    "dmnlint-utils": "$dmnlint-utils",
-    "zeebe-bpmn-moddle": "$zeebe-bpmn-moddle",
-    "cli-table3": "$cli-table3",
-    "junit-report-builder": "$junit-report-builder",
-    "tiny-glob": "$tiny-glob",
-    "yargs": "$yargs",
-    "eslint": "$eslint",
-    "eslint-config-prettier": "$eslint-config-prettier",
-    "eslint-plugin-prettier": "$eslint-plugin-prettier",
-    "globals": "$globals",
-    "prettier": "$prettier"
   }
 }

@@ -1,0 +1,3 @@
+[settings]
+# Read the Node version from .nvmrc so it is defined in one place
+idiomatic_version_file_enable_tools = ["node"]

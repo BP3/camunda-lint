@@ -19,7 +19,8 @@ npx mocha test/integration/integration.spec.js -g "bpmnlint"   # run one integra
 ```
 
 - Private package `@BP3/bpmnlint-plugin-bpmn-rules` lives on GitHub Packages (see `.npmrc`). `npm install` / `npm ci` and `build.sh` need `GITHUB_TOKEN` set to a classic PAT with `read:packages`.
-- CI runs `npm ci`, which fails if `package.json` and `package-lock.json` are out of sync. After editing dependencies/overrides, regenerate the lockfile with `npm install` (or `--package-lock-only`) and commit it.
+- CI runs `npm ci`, which fails if `package.json` and `package-lock.json` are out of sync. After editing dependencies, regenerate the lockfile with `npm install` (or `--package-lock-only`) and commit it.
+- Node version: `.nvmrc` is the single source for local dev (mise reads it via `mise.toml`) and CI (`node-version-file`); keep the `FROM node:` tag in the `Dockerfile` and `engines` in `package.json` in step with it.
 - Style: prettier with `printWidth: 200`, single quotes, CommonJS. ESLint warns on `no-console`; use `logger.js` (`logger.info/debug/warn/error`) instead of `console`.
 
 ## Architecture
@@ -42,7 +43,6 @@ Environment variables read by `lint.js`: `BPMN_REPORT_FILEPATH`, `DMN_REPORT_FIL
 - "No files found" logs a warning but exits 0 and still prints "Linting completed successfully", so a wrong mount or cwd looks like a pass.
 - In the image, `lint.js`, `lint-runner.js`, `logger.js`, `package*.json` and `bp3-dynamic-rules/` are copied flat into `/app` (`LINT_RUNNER_PATH` is `/app` if it exists, else the cwd). Runtime-generated files (`.bpmnlintrcRevised`, plugin installs) are written there, not into the user's project.
 - `@BP3/bpmnlint-plugin-bpmn-rules` (source: sibling repo `BP3/bpmnlint-plugin-bpmn-rules`) is pinned in `package.json` so Renovate can track it, and installed during the image build. Rule crashes inside it surface as "Info" entries in the report (`rule-error`), not as failures of this tool.
-- `package.json` `workspaces` still lists `lint-runner` and `*mnlint-runner` globs that don't exist in this repo; only `bp3-dynamic-rules` is a real workspace.
 
 ## Tests
 
