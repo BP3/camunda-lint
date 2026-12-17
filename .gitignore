@@ -47,3 +47,6 @@ venv.bak/
 
 node_modules/
 packages.txt
+
+# Lint reports written by camunda-lint, e.g. when the integration tests lint test/integration
+*-lint-report.*
