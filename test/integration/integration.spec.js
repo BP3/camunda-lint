@@ -344,6 +344,34 @@ describe('Integration Tests', function () {
   );
 
   // *****************************************************************
+  // bpmnlint with a custom rule whose severity is set in the lint config
+  // (custom rules are warnings by default; the .bpmnlintrc makes this one an error)
+  // *****************************************************************
+  performContainerTest(
+    'bpmnlint with a custom rule set to error in the lint config',
+    { timeout: 30000, hasOutput: true, expectFailure: true },
+    'bpmnlint',
+    [
+      `--network none`,
+      `--mount type=bind,src=${__dirname}/../custom-rule-severity,dst=/project`,
+      `--mount type=bind,src=${__dirname}/models,dst=/project/models,readonly`,
+      `--mount type=bind,src=${__dirname}/bpmn-rules,dst=/rules,readonly`,
+      `-e BPMN_RULES_PATH=/rules`,
+      `-e BPMN_REPORT_FILEPATH=/tmp/bpmn-lint-report`,
+    ],
+    (resultContext) => {
+      it('should exit with an error', function () {
+        expect(resultContext.status).to.equal(1);
+      });
+
+      it('should report the custom rule as an error', function () {
+        expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 1 |');
+        expect(resultContext.stderr).to.match(/Error integrationTestProcess\.bpmn › Activity_ReviewRequest: .* is a manual task\./);
+      });
+    }
+  );
+
+  // *****************************************************************
   // bpmnlint without network access + plugins bundled in the image
   // (no npm install should run, so this must not wait on the registry)
   // *****************************************************************

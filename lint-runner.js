@@ -64,12 +64,6 @@ const argv = yargs(hideBin(process.argv))
     describe: 'Path to a directory containing custom rule files.\r\n(ex.: /project/my-custom-rules)',
     type: 'string',
   })
-  .option('custom-rules-severity', {
-    alias: 's',
-    describe: 'Severity for the dynamically loaded custom rules.',
-    choices: ['off', 'warn', 'error'],
-    default: 'warn',
-  })
   .option('install-custom-deps', {
     alias: 'i',
     type: 'boolean',
@@ -506,7 +500,7 @@ async function main() {
   const linterType = argv.type;
   const configDefault = linterType === 'bpmn' ? '.bpmnlintrc' : '.dmnlintrc';
   const configPath = argv.config || configDefault;
-  const { pattern, output: outputPath, format, customRulesPath, customRulesSeverity, installCustomDeps, showConsoleTable } = argv;
+  const { pattern, output: outputPath, format, customRulesPath, installCustomDeps, showConsoleTable } = argv;
 
   logger.debug(
     `Lint runner arguments parsed: 
@@ -518,7 +512,6 @@ ${JSON.stringify(
     output: outputPath,
     format: format,
     customRulesPath: customRulesPath,
-    customRulesSeverity: customRulesSeverity,
     installCustomDeps: installCustomDeps,
     showConsoleTable: showConsoleTable,
   },
@@ -571,19 +564,11 @@ ${JSON.stringify(
       exitWithError(`Could not load or parse the configuration file at "${configPath}": ${error.message}`);
     }
 
-    // Override severities for custom rules if specified
+    // Make sure that the custom rules are loaded, through the dynamic plugin. Each one is a warning
+    // unless the lint config sets its severity, e.g. "bp3-dynamic-rules/my-rule": "error"
     if (customRulesPath) {
-      // make sure that the dynamic plugin is added to the config when loading the linter
       if (finalConfig?.extends?.indexOf('plugin:bp3-dynamic-rules/all') < 0) {
         finalConfig.extends.push('plugin:bp3-dynamic-rules/all');
-      }
-      // make sure that each rule has a default severity if one was provided
-      if (customRulesSeverity) {
-        for (const rule in finalConfig.rules) {
-          if (rule.startsWith('dynamic-rules/')) {
-            finalConfig.rules[rule] = customRulesSeverity;
-          }
-        }
       }
     }
 

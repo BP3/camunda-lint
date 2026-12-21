@@ -64,7 +64,6 @@ const argumentFilesToLint = 'files';
 const argumentOutputPath = 'output';
 const argumentFormat = 'format';
 const argumentRulesPath = 'rulespath';
-const argumentRulesSeverity = 'rulesseverity';
 const argumentConsoleTable = 'consoletable';
 
 const helpMessage = `
@@ -262,7 +261,6 @@ function lint(linterType, projectPath) {
 
   if ((isBpmnLinterType && !isStringNullOrEmpty(process.env.BPMN_RULES_PATH)) || (!isBpmnLinterType && !isStringNullOrEmpty(process.env.DMN_RULES_PATH))) {
     linterArgs[argumentRulesPath] = isBpmnLinterType ? process.env.BPMN_RULES_PATH : process.env.DMN_RULES_PATH;
-    linterArgs[argumentRulesSeverity] = 'warn';
   }
 
   if (!isStringNullOrEmpty(process.env.CONSOLE_TABLE)) {
@@ -281,8 +279,7 @@ function lint(linterType, projectPath) {
     (linterArgs[argumentConsoleTable] && linterArgs[argumentConsoleTable] == 'false' ? ` --show-console-table=false` : ` --show-console-table`) +
     (linterArgs[argumentOutputPath] ? ` --output=${path.resolve(process.cwd(), linterArgs[argumentOutputPath])}` : ``) +
     ` --format=${linterArgs[argumentFormat]}` +
-    (linterArgs[argumentRulesPath] ? ` --custom-rules-path=${linterArgs[argumentRulesPath]} --install-custom-deps` : ``) +
-    (linterArgs[argumentRulesSeverity] ? ` --custom-rules-severity=${linterArgs[argumentRulesSeverity]}` : ``);
+    (linterArgs[argumentRulesPath] ? ` --custom-rules-path=${linterArgs[argumentRulesPath]} --install-custom-deps` : ``);
 
   // set the command to run if a valid type was provided
   cliCommand = `node ${lintRunnerPath} "${linterArgs[argumentFilesToLint]}" ${cliCommand}`;
