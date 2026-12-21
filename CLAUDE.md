@@ -35,7 +35,7 @@ Two Node scripts run in sequence inside the container, plus a generated plugin:
 3. **`lint-runner.js`** (yargs CLI; the actual linting). `LINTER_CONFIGS` holds the per-type (`bpmn`/`dmn`) linter, moddle, default config and dependencies. It merges the rc file over `defaultConfig`, globs files, lints each, writes the report (`json`, `html` or `junit` via `--format`), and exits non-zero only when there are **errors** (warnings never fail the run).
 4. **`bp3-dynamic-rules/`**: a bpmnlint/dmnlint plugin whose `index.js` scans its own `rules/` directory at `require` time and registers every `.js` file as a rule (severity `warn`), exposed as `plugin:bp3-dynamic-rules/all`. `rules/` is generated and git-ignored: when `--custom-rules-path` is given, `prepareDynamicPlugin` copies the user's rule files in (and optionally `npm install`s their `package.json` deps), and `cleanupDynamicPlugin` removes them in a `finally`.
 
-Environment variables read by `lint.js`: `BPMN_REPORT_FILEPATH`, `DMN_REPORT_FILEPATH`, `REPORT_FORMAT` (default `json`), `BPMN_RULES_PATH`, `DMN_RULES_PATH` (→ `--custom-rules-path`), `CONSOLE_TABLE`; `LOG_LEVEL` is read by `logger.js`.
+Environment variables read by `lint.js`: `BPMN_REPORT_FILEPATH`, `DMN_REPORT_FILEPATH`, `REPORT_FORMAT` (default `json`), `BPMN_RULES_PATH`, `DMN_RULES_PATH` (→ `--custom-rules-path`); `LOG_LEVEL` is read by `logger.js`. `CONSOLE_TABLE` was removed (#154): the findings are always listed, and setting it only logs a warning.
 
 ### Things that are easy to get wrong
 

@@ -49,6 +49,10 @@ function performDmnChecks(resultContext) {
   it('DMN: should have lint results with 1 file and no errors nor warnings', function () {
     expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 0');
   });
+
+  it('DMN: should say that there are no findings', function () {
+    expect(resultContext.stdout).to.contain('No findings: no errors, warnings or info.');
+  });
 }
 
 function performDmnChecksWithCustomRule(resultContext) {
@@ -344,7 +348,28 @@ describe('Integration Tests', function () {
   );
 
   // *****************************************************************
-  // bpmnlint without network access + plugins bundled in the image
+  // bpmnlint with CONSOLE_TABLE=false, which is no longer used
+  // (the findings are still listed; the warning that it is ignored goes to stderr, which the helper doesn't capture)
+  // *****************************************************************
+  performContainerTest(
+    'bpmnlint with CONSOLE_TABLE=false',
+    { timeout: 30000, hasOutput: true },
+    'bpmnlint',
+    [`--network none`, `--mount type=bind,src=${__dirname}/models,dst=/project,readonly`, `-e CONSOLE_TABLE=false`, `-e BPMN_REPORT_FILEPATH=/tmp/bpmn-lint-report`],
+    (resultContext) => {
+      it('should run without errors', function () {
+        expect(resultContext.error).to.be.null;
+      });
+
+      it('should say that no errors were found, and still list the findings', function () {
+        expect(resultContext.stdout).to.contain("No errors found. These findings don't fail the run:");
+        expect(resultContext.stdout).to.contain('Event has a default id.');
+        expect(resultContext.stdout).to.contain('Process has an empty name.');
+        expect(resultContext.stdout).to.not.contain('No issues found');
+      });
+    }
+  );
+
   // (no npm install should run, so this must not wait on the registry)
   // *****************************************************************
   performContainerTest(
