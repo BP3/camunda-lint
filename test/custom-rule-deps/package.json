@@ -1,0 +1,9 @@
+{
+  "name": "custom-rule-deps-fixture",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependencies of the custom rule in this folder, installed by camunda-lint at lint time",
+  "dependencies": {
+    "is-number": "7.0.0"
+  }
+}

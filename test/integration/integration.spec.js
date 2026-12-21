@@ -344,6 +344,32 @@ describe('Integration Tests', function () {
   );
 
   // *****************************************************************
+  // bpmnlint with a custom rule that has its own package.json
+  // (camunda-lint installs its dependencies from npm at lint time, so this needs network access)
+  // *****************************************************************
+  performContainerTest(
+    'bpmnlint with a custom rule that has dependencies',
+    { timeout: 120000, hasOutput: true },
+    'bpmnlint',
+    [
+      `--mount type=bind,src=${__dirname}/models,dst=/project,readonly`,
+      `--mount type=bind,src=${__dirname}/../custom-rule-deps,dst=/rules,readonly`,
+      `-e BPMN_RULES_PATH=/rules`,
+      `-e BPMN_REPORT_FILEPATH=/tmp/bpmn-lint-report`,
+    ],
+    (resultContext) => {
+      it('should run without errors', function () {
+        expect(resultContext.error).to.be.null;
+      });
+
+      it('should install the dependency and run the custom rule', function () {
+        expect(resultContext.stdout).to.contain('Loaded is-number from the custom rule dependencies: isNumber(7) is true');
+        expect(resultContext.stdout).to.contain('(bp3-dynamic-rules/uses-a-dependency)');
+      });
+    }
+  );
+
+  // *****************************************************************
   // bpmnlint without network access + plugins bundled in the image
   // (no npm install should run, so this must not wait on the registry)
   // *****************************************************************
