@@ -42,6 +42,7 @@ Environment variables read by `lint.js`: `BPMN_REPORT_FILEPATH`, `DMN_REPORT_FIL
 - **The project directory is the process working directory** (`WORKING_DIR = process.cwd()` in `lint.js`). The image sets `WORKDIR /project`. `PROJECT_PATH` / `BPMN_PATH` / `DMN_PATH` were deliberately removed (#80) and do nothing. Mounting elsewhere requires `docker run -w <dir>`.
 - "No files found" logs a warning but exits 0 and still prints "Linting completed successfully", so a wrong mount or cwd looks like a pass.
 - In the image, `lint.js`, `lint-runner.js`, `logger.js`, `package*.json` and `bp3-dynamic-rules/` are copied flat into `/app` (`LINT_RUNNER_PATH` is `/app` if it exists, else the cwd). Runtime-generated files (`.bpmnlintrcRevised`, plugin installs) are written there, not into the user's project.
+- **The image has no `devDependencies`.** The `Dockerfile` sets `ENV npm_config_omit=dev` and runs `npm ci`, so the build and every npm install at lint time (plugins from a project's rc, custom rule dependencies) leave them out. Anything `lint.js`, `lint-runner.js` or `bp3-dynamic-rules` `require`s must be in `dependencies`; a module that is only a dev dependency works in local runs and fails in the image. The SBOM is generated with `--omit dev` to match.
 - `@BP3/bpmnlint-plugin-bpmn-rules` (source: sibling repo `BP3/bpmnlint-plugin-bpmn-rules`) is pinned in `package.json` so Renovate can track it, and installed during the image build. Rule crashes inside it surface as "Info" entries in the report (`rule-error`), not as failures of this tool.
 
 ## Tests

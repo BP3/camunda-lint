@@ -58,7 +58,7 @@ jobs:
 
       - name: Generate SBOM
         run: |
-          npx @cyclonedx/cyclonedx-npm -o camunda-lint-sbom.json
+          npx @cyclonedx/cyclonedx-npm --omit dev -o camunda-lint-sbom.json
 
       - name: List generated SBOM file
         run: ls -l camunda-lint-sbom.json
@@ -101,7 +101,7 @@ jobs:
               -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
               "https://api.github.com/orgs/${{ inputs.org-name }}/packages/container/${{ inputs.project-name }}/versions/$id"
           fi
-      # QEMU lets the amd64 runner build the arm64 image too. Only the npm install in
+      # QEMU lets the amd64 runner build the arm64 image too. Only the npm ci in
       # the Dockerfile runs emulated; there are no native modules to compile.
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v4

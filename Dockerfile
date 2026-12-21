@@ -28,11 +28,16 @@ COPY --chown=bp3user:bp3 --chmod=755 .npmrc /home/bp3user/.npmrc
 COPY --chown=bp3user:bp3 --chmod=755 ["docker-entrypoint.sh", "l*.js", "package*.js*", ".npmrc", "camunda-lint-sbom.json", "/app/" ]
 COPY --chown=bp3user:bp3 --chmod=755 bp3-dynamic-rules/ /app/bp3-dynamic-rules/
 
+# Leave out the devDependencies (eslint, mocha, ...): they are only for working on this repo.
+# Set as an environment variable, not just a flag, so that the npm installs camunda-lint runs at lint time
+# (plugins named in a project's lintrc, custom rule dependencies) leave them out too.
+ENV npm_config_omit=dev
+
 # As this is now a node workspace, this installs all the dependencies for child folders also
 # NOTE: @BP3/bpmnlint-plugin-bpmn-rules is a private package, so the GH_TOKEN secret is needed for the install. Its version is pinned in package.json / package-lock.json (updated by Renovate)
 RUN --mount=type=secret,id=GH_TOKEN,uid=1001 \
     export GITHUB_TOKEN=$(cat /run/secrets/GH_TOKEN | tr -d '\r\n') && \
-    npm install
+    npm ci
 
 WORKDIR /project
 
