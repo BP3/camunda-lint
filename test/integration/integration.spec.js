@@ -272,6 +272,13 @@ describe('Integration Tests', function () {
         expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 2');
       });
 
+      it('BPMN: should say which lint configuration is used, and what it extends', function () {
+        expect(resultContext.stdout).to.contain('Using the BPMN lint configuration: /project/.bpmnlintrc');
+        expect(resultContext.stdout).to.contain(
+          'The BPMN lint configuration extends: [ bpmnlint:recommended, plugin:camunda-compat/camunda-cloud-8-8, plugin:@BP3/bpmnlint-plugin-bpmn-rules/recommended ]'
+        );
+      });
+
       it('BPMN: should not report Zeebe extension elements that are present', function () {
         expect(resultContext.stdout).to.not.contain('camunda-compat/called-element');
         expect(resultContext.stdout).to.not.contain('camunda-compat/user-task-definition');
@@ -323,7 +330,7 @@ describe('Integration Tests', function () {
   // *****************************************************************
   performContainerTest(
     'bpmnlint on a model with an import warning',
-    { timeout: 30000, hasOutput: true },
+    { timeout: 30000, hasOutput: true, captureStderr: true },
     'bpmnlint',
     [`--network none`, `--mount type=bind,src=${__dirname}/../import-warnings,dst=/project,readonly`, `-e BPMN_REPORT_FILEPATH=/tmp/bpmn-lint-report`],
     (resultContext) => {
@@ -339,6 +346,12 @@ describe('Integration Tests', function () {
       it('should still lint the model', function () {
         expect(resultContext.stdout).to.not.contain('linter-internal');
         expect(resultContext.stdout).to.contain('Linting completed successfully.');
+      });
+
+      it('should warn that there is no .bpmnlintrc, and that the built-in default is used', function () {
+        expect(resultContext.stderr).to.contain('No .bpmnlintrc found in /project; using the built-in default BPMN configuration');
+        expect(resultContext.stdout).to.not.contain('Using the BPMN lint configuration');
+        expect(resultContext.stdout).to.contain('The BPMN lint configuration extends: [ ');
       });
     }
   );

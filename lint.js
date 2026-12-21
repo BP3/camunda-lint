@@ -177,6 +177,7 @@ function prepareLintRunner(linterType, lintrcFullpath) {
   } else if (typeof revisedLintConfig.extends == 'string') {
     revisedLintConfig.extends = [revisedLintConfig.extends];
   }
+  logger.info(`The ${linterType} lint configuration extends: [ ${revisedLintConfig.extends.join(', ')} ]`);
   for (var idx = 0; idx < revisedLintConfig.extends.length; ++idx) {
     const pluginPackage = getPluginPackageName(revisedLintConfig.extends[idx], linterType);
     // if it's a plugin, keep track of the package it needs
@@ -228,8 +229,13 @@ function lint(linterType, projectPath) {
   // initialize the lintrc file if needed
   logger.info(`Initializing the ${linterType} rules for linting (if needed)`);
   logger.info('---------------------------------------------------');
+  // Say which configuration is used, at the default log level: a missing rc file (e.g. the project mounted at
+  // the wrong path) silently changes the rules and their severities, and the log would otherwise look the same
   logger.debug(`Checking if ${lintrcFullpath} exists...`);
-  if (!fs.existsSync(lintrcFullpath)) {
+  if (fs.existsSync(lintrcFullpath)) {
+    logger.info(`Using the ${linterType} lint configuration: ${lintrcFullpath}`);
+  } else {
+    logger.warn(`No ${lintrcFilename} found in ${projectPath}; using the built-in default ${linterType} configuration`);
     lintrcFullpath = path.join(LINT_RUNNER_PATH, lintrcFilename);
     const configContent = JSON.stringify(defaultLintConfig[linterType], null, 2);
     logger.debug(`Linter Type: ${linterType}, Config Path: ${lintrcFullpath}, Config Content: ${configContent}`);
