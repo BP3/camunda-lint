@@ -65,7 +65,6 @@ const argumentOutputPath = 'output';
 const argumentFormat = 'format';
 const argumentRulesPath = 'rulespath';
 const argumentRulesSeverity = 'rulesseverity';
-const argumentConsoleTable = 'consoletable';
 
 const helpMessage = `
 A CI/CD automation wrapper for linting a Camunda 8 Web Modeler project.
@@ -265,8 +264,10 @@ function lint(linterType, projectPath) {
     linterArgs[argumentRulesSeverity] = 'warn';
   }
 
+  // CONSOLE_TABLE used to turn off the list of findings on the console. It was removed (#154):
+  // the findings are always listed, so that a run's log says what it found
   if (!isStringNullOrEmpty(process.env.CONSOLE_TABLE)) {
-    linterArgs[argumentConsoleTable] = process.env.CONSOLE_TABLE;
+    logger.warn('CONSOLE_TABLE is no longer used and is ignored: the findings are always listed.');
   }
 
   if (linterArgs[argumentFilesToLint] == null) {
@@ -278,7 +279,6 @@ function lint(linterType, projectPath) {
   let cliCommand =
     ` --type=${linterArgs[argumentType].toLowerCase()}` +
     ` --config=${linterArgs[argumentConfig]}` +
-    (linterArgs[argumentConsoleTable] && linterArgs[argumentConsoleTable] == 'false' ? ` --show-console-table=false` : ` --show-console-table`) +
     (linterArgs[argumentOutputPath] ? ` --output=${path.resolve(process.cwd(), linterArgs[argumentOutputPath])}` : ``) +
     ` --format=${linterArgs[argumentFormat]}` +
     (linterArgs[argumentRulesPath] ? ` --custom-rules-path=${linterArgs[argumentRulesPath]} --install-custom-deps` : ``) +

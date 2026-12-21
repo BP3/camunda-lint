@@ -76,12 +76,6 @@ const argv = yargs(hideBin(process.argv))
     default: false,
     describe: 'If a custom rules directory has a package.json, automatically run "npm install". Use with caution in untrusted environments.',
   })
-  .option('show-console-table', {
-    alias: 'table',
-    type: 'boolean',
-    description: 'Show results table on the console',
-    default: true,
-  })
   .demandCommand(1, 'You must provide a pattern for the files to lint.')
   .help().argv;
 
@@ -328,7 +322,7 @@ async function lintFiles(files, createLinter, moddle, linterType) {
   return { allIssues, totalErrors, totalWarnings: totalIssues };
 }
 
-function generateReport({ allIssues, totalErrors, totalWarnings }, lintedFiles, format, outputPath, showConsoleTable, linterType) {
+function generateReport({ allIssues, totalErrors, totalWarnings }, lintedFiles, format, outputPath, linterType) {
   let reportDetails = '';
 
   const theme = {
@@ -338,21 +332,18 @@ function generateReport({ allIssues, totalErrors, totalWarnings }, lintedFiles, 
     info: styleText('blueBright', ` ℹ️ Info`),
   };
 
-  if (showConsoleTable && allIssues.length > 0) {
-    allIssues.forEach((issue) => {
-      //default to info if not specified
-      const issueType = issue.category?.toLowerCase() || 'info';
-      const isError = issue.category === 'error' || issue.category?.toLowerCase().includes('error');
-      const label = theme[issueType] || theme.info;
-      const file = path.basename(issue.file);
-      const output = isError ? totalErrors > 0 : totalErrors === 0;
-      if (output) {
-        reportDetails += `${label} ${styleText('cyan', file)} › ${issue.id || 'N/A'}: ${issue.message} ${styleText('gray', `(${issue.rule})`)}\n`;
-      }
-    });
-  } else {
-    reportDetails = '\n No issues found!\n';
-  }
+  // List the errors when there are any, as they are what failed the run; otherwise list the other findings
+  allIssues.forEach((issue) => {
+    //default to info if not specified
+    const issueType = issue.category?.toLowerCase() || 'info';
+    const isError = issue.category === 'error' || issue.category?.toLowerCase().includes('error');
+    const label = theme[issueType] || theme.info;
+    const file = path.basename(issue.file);
+    const output = isError ? totalErrors > 0 : totalErrors === 0;
+    if (output) {
+      reportDetails += `${label} ${styleText('cyan', file)} › ${issue.id || 'N/A'}: ${issue.message} ${styleText('gray', `(${issue.rule})`)}\n`;
+    }
+  });
 
   // Footer Summary
   logger.info(`
@@ -506,7 +497,7 @@ async function main() {
   const linterType = argv.type;
   const configDefault = linterType === 'bpmn' ? '.bpmnlintrc' : '.dmnlintrc';
   const configPath = argv.config || configDefault;
-  const { pattern, output: outputPath, format, customRulesPath, customRulesSeverity, installCustomDeps, showConsoleTable } = argv;
+  const { pattern, output: outputPath, format, customRulesPath, customRulesSeverity, installCustomDeps } = argv;
 
   logger.debug(
     `Lint runner arguments parsed: 
@@ -520,7 +511,6 @@ ${JSON.stringify(
     customRulesPath: customRulesPath,
     customRulesSeverity: customRulesSeverity,
     installCustomDeps: installCustomDeps,
-    showConsoleTable: showConsoleTable,
   },
   null,
   2
@@ -612,13 +602,16 @@ ${JSON.stringify(
     const lintResults = await lintFiles(files, createLinter, moddle, linterType);
 
     // Generate Report
-    const reportList = generateReport(lintResults, files, format, outputPath, showConsoleTable, linterType);
+    const reportList = generateReport(lintResults, files, format, outputPath, linterType);
 
     // Final decision on exit code
+    // Say first whether any errors were found, as only errors fail the run
     if (lintResults.totalErrors > 0) {
       throw new Error(`Found ${lintResults.totalErrors} error(s):\n${reportList}`);
+    } else if (lintResults.allIssues.length > 0) {
+      logger.info(`No errors found. These findings don't fail the run:\n${reportList}`);
     } else {
-      logger.info(`LINT REPORT:\n${reportList}`);
+      logger.info('No findings: no errors, warnings or info.');
     }
   } catch (err) {
     exitWithError(err.message);
