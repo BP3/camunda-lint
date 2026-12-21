@@ -1,0 +1,6 @@
+{
+  "extends": ["bpmnlint:recommended", "plugin:bp3-dynamic-rules/all"],
+  "rules": {
+    "bp3-dynamic-rules/is-manual-task": "error"
+  }
+}
