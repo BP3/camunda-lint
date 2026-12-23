@@ -8,10 +8,6 @@
     "dmnlint",
     "plugin"
   ],
-  "scripts": {
-    "lint": "eslint .",
-    "lint:fix": "eslint . --fix"
-  },
   "dependencies": {
     "bpmnlint": "*",
     "bpmnlint-plugin-camunda-compat": "*",
@@ -23,12 +19,5 @@
   "files": [
     "rules",
     "index.js"
-  ],
-  "devDependencies": {
-    "eslint": "*",
-    "eslint-config-prettier": "*",
-    "eslint-plugin-prettier": "*",
-    "globals": "*",
-    "prettier": "*"
-  }
+  ]
 }

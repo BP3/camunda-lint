@@ -46,7 +46,7 @@ npm install
 
 # Generate SBOM
 echo "Generating SBOM..."
-npx @cyclonedx/cyclonedx-npm -o camunda-lint-sbom.json
+npx @cyclonedx/cyclonedx-npm --omit dev -o camunda-lint-sbom.json
 
 # Remove existing image if exists
 echo "Cleaning up if exists an image..."
