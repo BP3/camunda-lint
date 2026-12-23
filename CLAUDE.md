@@ -20,7 +20,7 @@ npx mocha test/integration/integration.spec.js -g "bpmnlint"   # run one integra
 
 - Private package `@BP3/bpmnlint-plugin-bpmn-rules` lives on GitHub Packages (see `.npmrc`). `npm install` / `npm ci` and `build.sh` need `GITHUB_TOKEN` set to a classic PAT with `read:packages`.
 - CI runs `npm ci`, which fails if `package.json` and `package-lock.json` are out of sync. After editing dependencies, regenerate the lockfile with `npm install` (or `--package-lock-only`) and commit it.
-- Node version: `.nvmrc` is the single source for local dev (mise reads it via `mise.toml`) and CI (`node-version-file`); keep the `FROM node:` tag in the `Dockerfile` and `engines` in `package.json` in step with it.
+- Node version: `.nvmrc` is the single source for local dev (mise reads it via `mise.toml`) and CI (`node-version-file`); keep the `FROM node:` tag in the `Dockerfile` and `engines` in `package.json` in step with it. Renovate updates `.nvmrc` and the `Dockerfile`; use the plain `-alpine` tag there, because a tag that names an Alpine version (`-alpine3.21`) stops getting new Node versions and Renovate can't move it.
 - Style: prettier with `printWidth: 200`, single quotes, CommonJS. ESLint warns on `no-console`; use `logger.js` (`logger.info/debug/warn/error`) instead of `console`.
 
 ## Architecture

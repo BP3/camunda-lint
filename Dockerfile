@@ -10,7 +10,9 @@
 #
 ############################################################################
 
-FROM node:24.11.1-alpine3.21
+# Don't name an Alpine version here (e.g. -alpine3.24): Node stops publishing tags for older Alpine versions,
+# and Renovate then finds no newer tag to offer, so the Node version gets stuck.
+FROM node:24.24.0-alpine
 
 # This creates /app and sets it as the working directory
 WORKDIR /app
