@@ -47,7 +47,7 @@ Environment variables read by `lint.js`: `BPMN_REPORT_FILEPATH`, `DMN_REPORT_FIL
 
 ## Tests
 
-There are no unit tests. `test/integration/integration.spec.js` runs `docker run` against an image and asserts on stdout, using `test/helper.js` (`performContainerTest`). The image is `${IMAGE_NAME:-ghcr.io/bp3/camunda-lint}:${BRANCH_NAME:-main}`, so for local runs build an image first and point the env vars at it:
+There are no unit tests. `test/integration/integration.spec.js` runs `docker run` against an image and asserts on stdout, using `test/helper.js` (`performContainerTest`). `logger.warn` and `logger.error` write to stderr, which the helper prints rather than keeps unless the test passes `captureStderr: true` (or `expectFailure: true`); then assert on `resultContext.stderr`. The image is `${IMAGE_NAME:-ghcr.io/bp3/camunda-lint}:${BRANCH_NAME:-main}`, so for local runs build an image first and point the env vars at it:
 
 ```bash
 IMAGE_NAME=camunda-lint-dev BRANCH_NAME=latest npm run test:integration
