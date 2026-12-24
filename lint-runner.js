@@ -263,10 +263,32 @@ async function findFiles(pattern) {
   return files;
 }
 
+// Every finding is exactly one of error, warning or info, and is counted and labelled as that everywhere.
+// - A rule that crashed (lint-core's 'rule-error') is a warning: it should be seen, but a broken rule, often
+//   in a plugin the user can't change, shouldn't fail their pipeline.
+// - A file that couldn't be linted at all ('internal-error') is an error.
+// - A moddle import warning ('import-warning') is info: the file is still linted.
+function severityOf(issue) {
+  const category = issue.category?.toLowerCase() || 'info';
+  if (category === 'rule-error') return 'warning';
+  if (category.includes('error')) return 'error';
+  if (category.startsWith('warn')) return 'warning';
+  return 'info';
+}
+
+function countBySeverity(issues) {
+  const counts = { totalErrors: 0, totalWarnings: 0, totalInfo: 0 };
+  for (const issue of issues) {
+    const severity = severityOf(issue);
+    if (severity === 'error') counts.totalErrors++;
+    else if (severity === 'warning') counts.totalWarnings++;
+    else counts.totalInfo++;
+  }
+  return counts;
+}
+
 async function lintFiles(files, createLinter, moddle, linterType) {
   const allIssues = [];
-  let totalErrors = 0;
-  let totalIssues = 0;
 
   const linterConfig = LINTER_CONFIGS[linterType];
   const moddleName = linterConfig.getModdleName();
@@ -289,7 +311,6 @@ async function lintFiles(files, createLinter, moddle, linterType) {
             category: 'import-warning',
             rule: moddleName,
           });
-          totalIssues++;
         });
       }
 
@@ -306,9 +327,6 @@ async function lintFiles(files, createLinter, moddle, linterType) {
       Object.entries(report).forEach(([ruleName, issues]) => {
         issues.forEach((issue) => {
           logger.debug(`- [${issue.category}] (${ruleName}) ${issue.id || 'N/A'}: ${issue.message}`);
-          totalIssues++;
-          if (issue.category?.toLowerCase().includes('error')) totalErrors++;
-
           allIssues.push({ file: fileName, rule: ruleName, ...issue });
         });
       });
@@ -321,29 +339,27 @@ async function lintFiles(files, createLinter, moddle, linterType) {
         category: 'internal-error',
         rule: 'linter-internal',
       });
-      totalErrors++;
     }
   }
 
-  return { allIssues, totalErrors, totalWarnings: totalIssues };
+  return { allIssues, ...countBySeverity(allIssues) };
 }
 
-function generateReport({ allIssues, totalErrors, totalWarnings }, lintedFiles, format, outputPath, showConsoleTable, linterType) {
+function generateReport({ allIssues, totalErrors, totalWarnings, totalInfo }, lintedFiles, format, outputPath, showConsoleTable, linterType) {
   let reportDetails = '';
 
   const theme = {
     error: styleText('red', ' ❌ Error'),
-    warn: styleText('yellow', ' ⚠️ Warning'),
     warning: styleText('yellow', ' ⚠️ Warning'),
+    ruleError: styleText('yellow', ' ⚠️ Rule error'),
     info: styleText('blueBright', ` ℹ️ Info`),
   };
 
   if (showConsoleTable && allIssues.length > 0) {
     allIssues.forEach((issue) => {
-      //default to info if not specified
-      const issueType = issue.category?.toLowerCase() || 'info';
-      const isError = issue.category === 'error' || issue.category?.toLowerCase().includes('error');
-      const label = theme[issueType] || theme.info;
+      const severity = severityOf(issue);
+      const isError = severity === 'error';
+      const label = issue.category === 'rule-error' ? theme.ruleError : theme[severity];
       const file = path.basename(issue.file);
       const output = isError ? totalErrors > 0 : totalErrors === 0;
       if (output) {
@@ -357,7 +373,7 @@ function generateReport({ allIssues, totalErrors, totalWarnings }, lintedFiles, 
   // Footer Summary
   logger.info(`
 ${styleText('gray', '-'.repeat(60))}
-${styleText('bold', 'LINT RESULTS')} | Files: ${lintedFiles.length} | Errors: ${styleText(['red', 'bold'], String(totalErrors))} | Warnings: ${styleText(['yellow', 'bold'], String(totalWarnings))}`);
+${styleText('bold', 'LINT RESULTS')} | Files: ${lintedFiles.length} | Errors: ${styleText(['red', 'bold'], String(totalErrors))} | Warnings: ${styleText(['yellow', 'bold'], String(totalWarnings))} | Info: ${styleText(['blueBright', 'bold'], String(totalInfo))}`);
 
   const extension = format === 'junit' ? 'xml' : format;
   const finalOutputPath = path.resolve(
@@ -380,7 +396,7 @@ ${styleText('bold', 'LINT RESULTS')} | Files: ${lintedFiles.length} | Errors: ${
       case 'json':
         reportContent = JSON.stringify(
           {
-            summary: { totalFiles: lintedFiles.length, totalIssues: allIssues.length, totalErrors },
+            summary: { totalFiles: lintedFiles.length, totalIssues: allIssues.length, totalErrors, totalWarnings, totalInfo },
             issues: allIssues,
           },
           null,
@@ -418,6 +434,8 @@ ${styleText('bold', 'LINT RESULTS')} | Files: ${lintedFiles.length} | Errors: ${
                 <p><strong>Total Files Linted:</strong> ${lintedFiles.length}</p>
                 <p><strong>Total Issues:</strong> ${allIssues.length}</p>
                 <p><strong>Total Errors:</strong> ${totalErrors}</p>
+                <p><strong>Total Warnings:</strong> ${totalWarnings}</p>
+                <p><strong>Total Info:</strong> ${totalInfo}</p>
               </div>
               <h2>All Issues (${allIssues.length})</h2>
               ${
@@ -436,20 +454,21 @@ ${styleText('bold', 'LINT RESULTS')} | Files: ${lintedFiles.length} | Errors: ${
                   <tbody>
                     ${allIssues
                       .map((issue) => {
-                        let severity = issue.category || 'unknown';
+                        const level = severityOf(issue);
+                        let severity;
                         let icon = '';
                         let severityClass = '';
-                        if (severity.toLowerCase().includes('error')) {
+                        if (level === 'error') {
                           // DEPRECATED: '<span class="icon">❌</span>';
                           icon = `<svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/></svg>`;
                           severityClass = 'severity-error';
                           severity = 'Error';
-                        } else if (severity.toLowerCase().includes('warn')) {
+                        } else if (level === 'warning') {
                           // DEPRECATED: icon = '<span class="icon">⚠️</span>';
                           icon = `<svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L1 21h22L12 2zm1 14h-2v2h2v-2zm0-6h-2v4h2v-4z"/></svg>`;
                           severityClass = 'severity-warning';
-                          severity = 'Warning';
-                        } else if (severity.toLowerCase().includes('info')) {
+                          severity = issue.category === 'rule-error' ? 'Rule error' : 'Warning';
+                        } else {
                           icon = `<svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>`;
                           severityClass = 'severity-info';
                           severity = 'Info';

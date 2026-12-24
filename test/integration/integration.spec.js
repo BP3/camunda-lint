@@ -14,8 +14,8 @@ const { expect } = require('chai');
 const { performContainerTest } = require('../helper.js');
 
 function performBpmnChecks(resultContext) {
-  it('BPMN: should have lint results with 1 file and no errors and 2 warnings', function () {
-    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 2');
+  it('BPMN: should have lint results with 1 file, no errors or warnings and 2 info', function () {
+    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 0 | Info: 2');
   });
 
   it('BPMN: should have warnings about bpmn diagram: event with default id', function () {
@@ -28,8 +28,8 @@ function performBpmnChecks(resultContext) {
 }
 
 function performBpmnChecksWithCustomRule(resultContext) {
-  it('BPMN: should have lint results with 1 file and no errors and 3 warnings', function () {
-    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 3');
+  it('BPMN: should have lint results with 1 file, no errors, 1 warning and 2 info', function () {
+    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 1 | Info: 2');
   });
 
   it('BPMN: should have warnings about bpmn diagram: event with default id', function () {
@@ -47,13 +47,13 @@ function performBpmnChecksWithCustomRule(resultContext) {
 
 function performDmnChecks(resultContext) {
   it('DMN: should have lint results with 1 file and no errors nor warnings', function () {
-    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 0');
+    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 0 | Info: 0');
   });
 }
 
 function performDmnChecksWithCustomRule(resultContext) {
   it('DMN: should have lint results with 1 file and no errors and 1 warning', function () {
-    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 1');
+    expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 1 | Info: 0');
   });
 
   it('DMN: should have warnings about dmn diagram: the decision table has a default id', function () {
@@ -268,8 +268,8 @@ describe('Integration Tests', function () {
         expect(resultContext.error).to.be.null;
       });
 
-      it('BPMN: should have lint results with 1 file and no errors and 2 warnings', function () {
-        expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 2');
+      it('BPMN: should have lint results with 1 file, no errors, 2 warnings and no info', function () {
+        expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 2 | Info: 0');
       });
 
       it('BPMN: should not report Zeebe extension elements that are present', function () {
@@ -305,9 +305,9 @@ describe('Integration Tests', function () {
         expect(resultContext.error).to.be.null;
       });
 
-      it('should lint 2 files of each type with no errors or warnings', function () {
+      it('should lint 2 files of each type with no findings', function () {
         const results = resultContext.stdout.match(/LINT RESULTS \| .*/g);
-        expect(results).to.deep.equal(['LINT RESULTS | Files: 2 | Errors: 0 | Warnings: 0', 'LINT RESULTS | Files: 2 | Errors: 0 | Warnings: 0']);
+        expect(results).to.deep.equal(['LINT RESULTS | Files: 2 | Errors: 0 | Warnings: 0 | Info: 0', 'LINT RESULTS | Files: 2 | Errors: 0 | Warnings: 0 | Info: 0']);
       });
 
       it('should not report duplicates across files', function () {
@@ -331,8 +331,8 @@ describe('Integration Tests', function () {
         expect(resultContext.error).to.be.null;
       });
 
-      it('should report the import warning', function () {
-        expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 1');
+      it('should report the import warning as info', function () {
+        expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 0 | Info: 1');
         expect(resultContext.stdout).to.contain('Flow: unresolved reference <Missing> (bpmn-moddle)');
       });
 
@@ -365,6 +365,36 @@ describe('Integration Tests', function () {
       it('should install the dependency and run the custom rule', function () {
         expect(resultContext.stdout).to.contain('Loaded is-number from the custom rule dependencies: isNumber(7) is true');
         expect(resultContext.stdout).to.contain('(bp3-dynamic-rules/uses-a-dependency)');
+      });
+    }
+  );
+
+  // *****************************************************************
+  // bpmnlint with a custom rule that crashes
+  // (a rule-error is counted as a warning, so it is reported but doesn't fail the run)
+  // *****************************************************************
+  performContainerTest(
+    'bpmnlint with a rule that crashes',
+    { timeout: 30000, hasOutput: true },
+    'bpmnlint',
+    [
+      `--network none`,
+      `--mount type=bind,src=${__dirname}/models,dst=/project,readonly`,
+      `--mount type=bind,src=${__dirname}/../rule-error,dst=/rules,readonly`,
+      `-e BPMN_RULES_PATH=/rules`,
+      `-e BPMN_REPORT_FILEPATH=/tmp/bpmn-lint-report`,
+    ],
+    (resultContext) => {
+      it('should run without errors', function () {
+        expect(resultContext.error).to.be.null;
+      });
+
+      it('should count the crash as a warning', function () {
+        expect(resultContext.stdout).to.contain('LINT RESULTS | Files: 1 | Errors: 0 | Warnings: 1 | Info: 2');
+      });
+
+      it('should label the crash as a rule error and name the rule', function () {
+        expect(resultContext.stdout).to.match(/Rule error integrationTestProcess\.bpmn › .*This rule crashes on purpose \(bp3-dynamic-rules\/crashes-on-process\)/);
       });
     }
   );
